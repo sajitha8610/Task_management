@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Professional Task Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Segoe UI', sans-serif; }
+
+    /* Shared Background for Both Pages */
+    #login-page {
+      background: linear-gradient(135deg,#af4413,#4c0a4e); /* unified gradient */
+      min-height:100vh; padding:40px;
+    }
+
+    /* Login Page */
+    #login-page {
+      display:flex; justify-content:center; align-items:center;
+      height:100vh;
+    }
+    .login-card {
+      background:#fff; padding:50px; border-radius:12px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.3); width:360px; text-align:center;
+    }
+    .login-card h1 { margin-bottom:25px; color:#4A00E0; text-transform:uppercase; }
+    .login-card input {
+      width:100%; padding:16px; margin:12px 0; border:1px solid #ccc; border-radius:6px;
+      font-size:16px; transition: border 0.3s;
+    }
+    .login-card input:focus { border-color:#8E2DE2; outline:none; }
+    .login-card button {
+      width:100%; padding:14px; background:#4A00E0; color:#fff; border:none;
+      border-radius:6px; font-weight:bold; font-size:16px; cursor:pointer; transition:0.3s;
+    }
+    .login-card button:hover { background:#6A00E0; }
+
+    /* Task Page */
+    #task-page { display:none; }
+    #task-page {
+      background: linear-gradient(135deg,#af4413,#4c0a4e); /* unified gradient */
+      min-height:100vh; padding:40px;
+    }
+
+    .task-container {
+      max-width:800px; margin:auto; background:#c1b2b2; /* darker grey container */
+      padding:30px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.4);
+    }
+    .task-container h2 { 
+      text-align:center; 
+      margin-bottom:20px; 
+      color:#000; /* heading in black */
+    }
+
+    form { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+    input, button { padding:10px; border-radius:6px; border:1px solid #ccc; }
+    input[type="text"], input[type="date"] { flex:1; }
+    form button { background:#00c3ff; color:#fff; border:none; cursor:pointer; }
+    form button:hover { background:#0097e6; }
+
+    ul { list-style:none; }
+    .task-item {
+      background:#757171; /* light grey for individual tasks */
+      padding:15px; border-radius:8px;
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:12px; box-shadow:0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .task-item:hover { transform: translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,0.4); }
+    .task-details h1 { font-weight:bold; margin:0; color:#4A00E0; } /* task title in h3 */
+    .task-details small { color:#fbc531; font-weight:bold; } /* due date highlighted */
+
+    .task-actions { display:flex; gap:8px; align-items:center; }
+    .task-actions input[type="checkbox"] { 
+      width:20px; height:20px; cursor:pointer; accent-color:#00c3ff; 
+    }
+    .task-actions button {
+      padding:6px 10px; border:none; border-radius:4px; color:#fff; cursor:pointer;
+    }
+    .edit { background:#0b0b8f; }
+    .delete { background:#d00b0b; }
+    .edit:hover { opacity:0.9; }
+    .delete:hover { opacity:0.9; }
+  </style>
+</head>
+<body>
+  <!-- Login Page -->
+  <div id="login-page" class="page">
+    <div class="login-card">
+      <h1>LOGIN</h1>
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- Task Page -->
+  <div id="task-page" class="page">
+    <div class="task-container">
+      <h2>My Tasks</h2>
+      <form id="task-form">
+        <input type="text" id="task-input" placeholder="Enter task" required>
+        <input type="date" id="task-date" required>
+        <button type="submit">Add Task</button>
+      </form>
+      <ul id="task-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    function login() {
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value.trim();
+      if(user && pass) {
+        document.getElementById('login-page').style.display='none';
+        document.getElementById('task-page').style.display='block';
+      } else {
+        alert("Enter username and password!");
+      }
+    }
+
+    const taskForm=document.getElementById('task-form');
+    const taskInput=document.getElementById('task-input');
+    const taskDate=document.getElementById('task-date');
+    const taskList=document.getElementById('task-list');
+    let tasks=[];
+
+    function renderTasks(){
+      taskList.innerHTML='';
+      tasks.forEach((task,index)=>{
+        const li=document.createElement('li');
+        li.className='task-item';
+        li.innerHTML=`
+          <div class="task-details">
+            <h3>${task.text}</h3>
+            <small>Due: ${task.date}</small>
+          </div>
+          <div class="task-actions">
+            <input type="checkbox" ${task.done?'checked':''} onchange="toggleDone(${index})">
+            <button class="edit" onclick="editTask(${index})">Edit</button>
+            <button class="delete" onclick="deleteTask(${index})">Delete</button>
+          </div>`;
+        taskList.appendChild(li);
+      });
+    }
+
+    taskForm.addEventListener('submit',(e)=>{
+      e.preventDefault();
+      const text=taskInput.value.trim();
+      const date=taskDate.value;
+      if(text && date){
+        tasks.push({text,date,done:false});
+        taskInput.value=''; taskDate.value='';
+        renderTasks();
+      }
+    });
+
+    function toggleDone(i){ tasks[i].done=!tasks[i].done; renderTasks(); }
+    function editTask(i){
+      const newText=prompt("Edit task:",tasks[i].text);
+      const newDate=prompt("Edit date (YYYY-MM-DD):",tasks[i].date);
+      if(newText && newDate){ tasks[i].text=newText; tasks[i].date=newDate; renderTasks(); }
+    }
+    function deleteTask(i){ if(confirm("Delete this task?")){ tasks.splice(i,1); renderTasks(); } }
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
